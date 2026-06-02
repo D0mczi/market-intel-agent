@@ -1,0 +1,58 @@
+name: Market Intelligence Pipeline
+
+on:
+  # Daily run at 06:00 UTC (07:00/08:00 CET/CEST) — uses prior day data
+  schedule:
+    - cron: "0 6 * * 1-5"
+  # Weekly summary on Mondays at 08:00 UTC
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Target date (ISO format)"
+        required: false
+        default: ""
+      use_llm:
+        description: "Use LLM (true/false)"
+        required: false
+        default: "false"
+      mock:
+        description: "Use mock data (true/false)"
+        required: false
+        default: "true"
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run daily pipeline
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ENTSOE_API_KEY: ${{ secrets.ENTSOE_API_KEY }}
+          DATABASE_URL: sqlite:///./data/market_intel.db
+          USE_LLM: ${{ github.event.inputs.use_llm || 'false' }}
+          USE_REAL_DATA: ${{ github.event.inputs.mock == 'true' && 'false' || 'true' }}
+        run: |
+          DATE_ARG=${{ github.event.inputs.date && format('--date {0}', github.event.inputs.date) || '' }}
+          python scripts/run_daily.py $DATE_ARG --print ${{ github.event.inputs.mock == 'true' && '--mock' || '' }}
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-intel-output
+          path: |
+            data/market_intel.db
+            data/processed/
+            notes/
+          if-no-files-found: ignore

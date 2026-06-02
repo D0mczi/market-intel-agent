@@ -1,0 +1,27 @@
+"""LLM layer — multi-provider client and the full prompt chain."""
+from src.llm.client import LLMClient, get_llm
+from src.llm.prompts import (
+    SYSTEM_PROMPT,
+    DATA_QUALITY_PROMPT,
+    SIGNAL_DETECTION_PROMPT,
+    NEWS_SUMMARIZER_PROMPT,
+    COMMERCIAL_IMPLICATION_PROMPT,
+    DAILY_NOTE_PROMPT,
+    WEEKLY_NOTE_PROMPT,
+    LINKEDIN_PROMPT,
+    HUMAN_REVIEW_CHECKLIST_PROMPT,
+)
+
+__all__ = [
+    "LLMClient",
+    "get_llm",
+    "SYSTEM_PROMPT",
+    "DATA_QUALITY_PROMPT",
+    "SIGNAL_DETECTION_PROMPT",
+    "NEWS_SUMMARIZER_PROMPT",
+    "COMMERCIAL_IMPLICATION_PROMPT",
+    "DAILY_NOTE_PROMPT",
+    "WEEKLY_NOTE_PROMPT",
+    "LINKEDIN_PROMPT",
+    "HUMAN_REVIEW_CHECKLIST_PROMPT",
+]
