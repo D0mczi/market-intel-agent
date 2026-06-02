@@ -186,10 +186,11 @@ BESS / FLEXIBILITY RELEVANCE
 {chr(10).join(bess_lines)}
 
 CONFIDENCE LEVEL: Medium-High
-Data sources: ENTSO-E Transparency Platform, EPEX Spot, internal models
-Price data validated against 2 independent sources where possible.
+Data sources: configured ENTSO-E/RSS inputs or synthetic fallback data in offline demo mode.
+Source coverage and validation status should be checked in the pipeline logs before publication.
 
 DATA LIMITATIONS
+- Offline/demo runs use synthetic market data and mock news for portfolio reproducibility
 - UK gas-market coupling dynamics require confirmation from NGESO data
 - ES renewable forecast vs. actual delta may not yet be available (48h lag)
 - BE price is DE-coupled; Belgian-specific supply factors not fully captured

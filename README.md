@@ -1,23 +1,35 @@
-# AI-Assisted Energy Market Monitoring Agent
+# AI-Assisted Energy Market Intelligence Agent
 
 > Automated market notes for power price signals, volatility, and flexibility opportunities.
 
-A production-shaped AI agent pipeline that monitors 5 European day-ahead power markets (DE, AT, BE, ES, UK), detects anomalies, extracts news, generates commercial implications for BESS / flexibility providers, and produces stakeholder-ready market notes — all with a mandatory **human-in-the-loop** review step.
+A production-style portfolio project that monitors 5 European day-ahead power markets (DE, AT, BE, ES, UK), detects price and system anomalies, extracts relevant news, maps signals to BESS / flexibility implications, and produces analyst-ready market notes with a mandatory **human-in-the-loop** review step.
 
-Designed as a portfolio project for the **Senior Market Intelligence Expert** role at enspired.
+Designed as a portfolio project for a **Senior Market Intelligence / Energy Analytics** role.
+
+The project is intentionally runnable without API keys: it ships with synthetic market data and mock news so reviewers can exercise the full workflow in minutes, then switch to ENTSO-E, RSS feeds, and LLM enrichment when credentials are available.
+
+---
+
+## What This Demonstrates
+
+- Translating power-market domain logic into an automated analyst workflow.
+- Building an inspectable AI pipeline where LLM output is grounded in structured inputs.
+- Designing for analyst control: drafts are reviewed, edited, approved, or rejected before distribution.
+- Keeping a credible offline demo path for recruiters, hiring teams, and technical reviewers.
+- Shipping test coverage and GitHub Actions checks around the core demo path.
 
 ---
 
 ## Highlights
 
 - **End-to-end pipeline** — ingestion → cleaning → anomaly detection → classification → commercial implications → note generation → human review → distribution.
-- **Multi-source data ingestion** — ENTSO-E Transparency Platform (real API), EPEX / OMIE / N2EX reference rates, RSS news feeds, with a **fully-functional synthetic data fallback** so the system runs offline.
+- **Real-data path plus offline fallback** — ENTSO-E Transparency Platform and RSS feeds when configured, with synthetic market data and mock news for reproducible demos.
 - **Statistical anomaly detection** — Z-score spikes, negative prices, volatility shifts (7d rolling σ), renewable surges, demand drops, cross-market spread deviations.
 - **LLM-powered prompt chain** — Claude (Anthropic) preferred, OpenAI fallback, with deterministic rule-based templates as the offline fallback. **No fabrication**: every LLM call is grounded in structured data inputs.
 - **Five market note outputs** — daily note, weekly executive summary, spike alerts, negative-price alerts, LinkedIn / client-facing post.
 - **Human-in-the-loop by design** — every generated note lands in a Streamlit review dashboard; the analyst edits, approves, or rejects before any distribution.
-- **Pluggable storage** — SQLite for dev, PostgreSQL for production.
-- **Operational** — cron / GitHub Actions / Airflow ready.
+- **Pluggable storage** — SQLite for local demos, PostgreSQL-compatible SQLAlchemy models for deployment.
+- **Quality checks** — unit tests for cleaning, detection, note generation, storage, and the review edit path.
 
 ---
 
@@ -26,25 +38,27 @@ Designed as a portfolio project for the **Senior Market Intelligence Expert** ro
 ```bash
 # 1. Install
 cd market-intel-agent
-python -m venv .venv && source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
 # 2. Configure
 cp .env.example .env
 # Edit .env with your API keys (or leave blank for fully offline mock mode)
 
-# 3. Generate 30 days of synthetic baseline data
-python scripts/generate_mock_data.py 30
+# 3. Run the test suite
+pytest -q
 
 # 4. Run the daily pipeline
-python scripts/run_daily.py --date 2026-06-01 --mock --print
+python scripts/run_daily.py --date 2026-06-01 --mock --no-llm --print
 
 # 5. Launch the review dashboard
 streamlit run src/review/streamlit_app.py
 # Open http://localhost:8501
 ```
 
-The pipeline will work end-to-end with no API keys configured (using the synthetic data generator and rule-based templates). To upgrade to real data + LLM enrichment, add `ENTSOE_API_KEY` and `ANTHROPIC_API_KEY` to your `.env`.
+The pipeline works end-to-end with no API keys configured. It automatically creates the local SQLite database under `data/`, stores draft notes, and makes them available in the review dashboard.
+
+To upgrade to real data + LLM enrichment, add `ENTSOE_API_KEY` and `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` to `.env`, then omit `--mock` and `--no-llm`.
 
 ---
 
@@ -95,7 +109,8 @@ market-intel-agent/
 ├── tests/
 │   ├── test_detection.py
 │   ├── test_cleaning.py
-│   └── test_notes.py
+│   ├── test_notes.py
+│   └── test_storage.py
 ├── data/                     # SQLite DB, raw, processed
 ├── .github/workflows/
 │   └── market_monitor.yml    # Scheduled GitHub Action
@@ -218,9 +233,12 @@ All configuration via `.env`:
 
 ---
 
-## Scheduling
+## Scheduling And CI
 
-Two production-ready options:
+The repository includes a GitHub Actions workflow with two jobs:
+
+- `test` runs `pytest -q` with LLM and real-data calls disabled.
+- `daily` runs the mockable pipeline and uploads the generated SQLite database as an artifact.
 
 ### GitHub Actions
 See `.github/workflows/market_monitor.yml`. Triggers at 06:00 UTC weekdays, plus a Monday 08:00 UTC weekly run.
@@ -234,8 +252,8 @@ See `.github/workflows/market_monitor.yml`. Triggers at 06:00 UTC weekdays, plus
 0 8 * * 1 cd /opt/market-intel-agent && /opt/market-intel-agent/.venv/bin/python scripts/run_weekly.py >> /var/log/market-intel.log 2>&1
 ```
 
-### Airflow
-The `MarketIntelPipeline.run_daily()` method is a single-call DAG task. Wrap in a PythonOperator with retries.
+### Airflow Extension
+The `MarketIntelPipeline.run_daily()` method can be wrapped in a PythonOperator with retries. This is intentionally left as a deployment extension rather than bundled infrastructure.
 
 ---
 
@@ -249,7 +267,7 @@ Every generated note is saved with `status='draft'`. The Streamlit review dashbo
 - Add reviewer notes
 - Approve, approve with edits, or reject
 
-Approved notes can be published via the dashboard (which sets `status='published'` and triggers distribution).
+Approved notes can then be distributed through the email or Slack modules after the reviewer has accepted the draft.
 
 This design choice is encoded throughout:
 
@@ -257,7 +275,19 @@ This design choice is encoded throughout:
 - Output includes explicit "Data Limitations" sections
 - Confidence levels are mandatory
 - All data points are traceable to source rows
-- Rate limiting on alerts (configurable; default max 5/day/market)
+- Review metadata is stored with reviewer name, notes, and timestamp
+
+---
+
+## Current Scope And Limitations
+
+This is a portfolio-grade system, not a live trading or production alerting service. The main intentional limitations are:
+
+- Synthetic data is used whenever API keys are absent or external calls fail.
+- Statistical thresholds are transparent and configurable, but not yet calibrated against a labeled historical anomaly set.
+- The offline note template is deterministic; LLM enrichment is optional and should still be analyst-reviewed.
+- Distribution modules are implemented as integration points, while publishing policy remains a human decision.
+- PostgreSQL is supported through SQLAlchemy configuration, but migrations are not yet bundled.
 
 ---
 

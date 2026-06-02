@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import os
 import sys
-from datetime import datetime
 from pathlib import Path
 
 # Make the project root importable
@@ -14,7 +13,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-import pandas as pd
 import streamlit as st
 
 from src.storage import database as db
@@ -71,7 +69,7 @@ except Exception as e:
 if not notes:
     st.info(f"No notes found with status='{status_filter}' and type='{note_type}'.")
     st.markdown("**Run the pipeline first:**")
-    st.code("python scripts/run_daily.py", language="bash")
+    st.code("python3 scripts/run_daily.py --mock --no-llm", language="bash")
     st.stop()
 
 
@@ -126,6 +124,7 @@ with col2:
                 db.update_note_status(
                     session, selected.id, new_status, reviewer,
                     notes=st.session_state.get(f"notes_{selected.id}", ""),
+                    content=st.session_state.get(f"content_{selected.id}", selected.content),
                 )
             st.success(f"Note #{selected.id} → {new_status}")
             st.rerun()

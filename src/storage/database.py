@@ -1,10 +1,11 @@
 """SQLAlchemy database models and persistence layer."""
 from __future__ import annotations
 
-import json
 import logging
+from pathlib import Path
 from datetime import datetime, date as date_cls
 from typing import List, Optional
+from urllib.parse import urlparse
 
 from sqlalchemy import (
     Column, DateTime, Date, Integer, String, Text, Boolean, Float,
@@ -143,6 +144,7 @@ _SessionLocal: Optional[sessionmaker] = None
 def get_engine():
     global _engine, _SessionLocal
     if _engine is None:
+        _ensure_database_parent(settings.database_url)
         _engine = create_engine(
             settings.database_url,
             echo=False,
@@ -152,11 +154,26 @@ def get_engine():
     return _engine
 
 
+def _ensure_database_parent(database_url: str) -> None:
+    """Create the parent folder for local SQLite databases."""
+    parsed = urlparse(database_url)
+    if parsed.scheme != "sqlite":
+        return
+
+    db_path = parsed.path
+    if database_url.startswith("sqlite:///") and not database_url.startswith("sqlite:////"):
+        db_path = database_url.removeprefix("sqlite:///")
+    if not db_path or db_path == ":memory:":
+        return
+
+    Path(db_path).expanduser().parent.mkdir(parents=True, exist_ok=True)
+
+
 def init_db() -> None:
     """Create all tables."""
     engine = get_engine()
     Base.metadata.create_all(engine)
-    logger.info("Database initialized at %s", settings.database_url)
+    logger.debug("Database initialized at %s", settings.database_url)
 
 
 def get_session() -> Session:
@@ -310,11 +327,18 @@ def get_draft_notes(session: Session, note_type: Optional[str] = None) -> List[N
 
 
 def update_note_status(
-    session: Session, note_id: int, status: str, reviewer: str, notes: str = ""
+    session: Session,
+    note_id: int,
+    status: str,
+    reviewer: str,
+    notes: str = "",
+    content: Optional[str] = None,
 ) -> None:
     row = session.query(NoteRow).filter_by(id=note_id).first()
     if not row:
         return
+    if content is not None:
+        row.content = content
     row.status = status
     row.reviewed_by = reviewer
     row.reviewed_at = datetime.utcnow()
