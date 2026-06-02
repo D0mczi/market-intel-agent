@@ -18,6 +18,18 @@ The project is intentionally runnable without API keys: it ships with synthetic 
 - Keeping a credible offline demo path for recruiters, hiring teams, and technical reviewers.
 - Shipping test coverage and GitHub Actions checks around the core demo path.
 
+For a detailed mapping to the original portfolio brief, see [`docs/brief-alignment.md`](docs/brief-alignment.md).
+
+---
+
+## Portfolio Documentation
+
+- [`docs/brief-alignment.md`](docs/brief-alignment.md) - requirement-by-requirement alignment with the project brief.
+- [`docs/architecture.md`](docs/architecture.md) - full agent architecture, data flow, source plan, stakeholder outputs, anomaly logic, and schema.
+- [`docs/prompt-chain.md`](docs/prompt-chain.md) - prompt chain, system prompt principles, and review checklist.
+- [`docs/risk-controls.md`](docs/risk-controls.md) - limitations, risk controls, and production-readiness roadmap.
+- [`docs/cv-and-interview-pitch.md`](docs/cv-and-interview-pitch.md) - CV bullets and interview pitch.
+
 ---
 
 ## Highlights
@@ -111,6 +123,12 @@ market-intel-agent/
 │   ├── test_cleaning.py
 │   ├── test_notes.py
 │   └── test_storage.py
+├── docs/
+│   ├── architecture.md
+│   ├── brief-alignment.md
+│   ├── prompt-chain.md
+│   ├── risk-controls.md
+│   └── cv-and-interview-pitch.md
 ├── data/                     # SQLite DB, raw, processed
 ├── .github/workflows/
 │   └── market_monitor.yml    # Scheduled GitHub Action
@@ -296,12 +314,12 @@ This is a portfolio-grade system, not a live trading or production alerting serv
 | Risk | Mitigation |
 |---|---|
 | LLM hallucination | All prompts are grounded in structured data inputs; JSON-output mode where possible |
-| Source unavailability | Synthetic data fallback; multi-source cross-validation where possible |
-| Alert fatigue | Max-alerts-per-day cap, severity gating |
+| Source unavailability | Synthetic data fallback keeps the demo runnable; source health checks are a production extension |
+| Alert fatigue | Severity gating in the current system; per-market throttling is a production extension |
 | Premature publication | Drafts only — human review enforced via UI |
 | Currency confusion | All non-EUR prices auto-converted and labeled |
 | Data lag | Real-time vs. day-ahead data clearly labeled; SLA-aware scheduling |
-| Regulatory / proprietary leakage | External-facing notes auto-strip internal context |
+| Regulatory / proprietary leakage | External-facing notes are draft-only and must pass human review |
 
 ---
 
@@ -311,24 +329,26 @@ This is a portfolio-grade system, not a live trading or production alerting serv
 pytest tests/ -v
 ```
 
-Tests cover anomaly detection edge cases, cleaning validation, and note generation. The pipeline is designed to fail safely and produce useful output even when individual layers (LLM, ENTSO-E) are unavailable.
+Tests cover anomaly detection edge cases, cleaning validation, note generation, storage initialization, and the review edit path. The pipeline is designed to fail safely and produce useful output even when individual layers (LLM, ENTSO-E) are unavailable.
 
 ---
 
 ## CV Bullets
 
-- Designed and built an autonomous AI agent pipeline that monitors 5 European day-ahead power markets (DE, AT, BE, ES, UK) and generates daily market intelligence notes with anomaly detection, news contextualization, and BESS / flexibility commercial implications.
-- Implemented a multi-stage LLM prompt chain (data quality → signal detection → news extraction → commercial implication → note generation) using Claude API and Python, reducing manual market note preparation from ~2 hours to ~20 minutes of human review.
-- Built statistical anomaly detection for price spikes, negative prices, volatility shifts, renewable surges, demand drops, and cross-market correlation breaks — automated flagging of >90% of market events previously identified manually.
-- Integrated ENTSO-E Transparency Platform and energy news RSS feeds as data sources with automated ingestion, timezone normalization, and Pydantic data validation, with a deterministic synthetic-data fallback that keeps the system fully operational offline.
-- Delivered stakeholder-ready outputs including daily market notes, weekly executive summaries, real-time spike / negative-price alerts, and LinkedIn insight posts — all gated by a Streamlit-based human-in-the-loop review dashboard.
-- Architected data persistence in SQLAlchemy with full provenance tracking, confidence labeling, and audit trail for every generated insight.
+- Built an AI-assisted market intelligence workflow for five European power markets, combining day-ahead price monitoring, anomaly detection, news context, and BESS/flexibility implications.
+- Implemented a Python pipeline covering ingestion, cleaning, statistical signal detection, optional LLM enrichment, stakeholder-ready note generation, persistence, and human review.
+- Designed transparent anomaly logic for negative prices, price spikes, volatility shifts, renewable surges, demand drops, and cross-market spread deviations, with test coverage for core detection and cleaning behavior.
+- Integrated ENTSO-E as a real-data path and synthetic data as an offline fallback, enabling the full workflow to run reproducibly without external credentials.
+- Created daily market notes, weekly executive summaries, spike alerts, negative-price alerts, and client-facing insight drafts, all gated by a Streamlit review dashboard.
+- Documented risk controls, data limitations, prompt-chain design, and brief alignment to show how AI can accelerate analyst work without removing expert judgment.
+
+See [`docs/cv-and-interview-pitch.md`](docs/cv-and-interview-pitch.md) for a fuller version.
 
 ---
 
 ## 60-Second Interview Pitch
 
-> *"At enspired, market intelligence is core to what you do — monitoring price signals, understanding negative prices, spotting flexibility opportunities, and communicating them clearly. I built an AI-assisted workflow that does exactly this. It ingests ENTSO-E and EPEX data for five markets, runs statistical anomaly detection on prices and generation, pulls in relevant news, classifies signals, and generates commercial implications specifically for BESS and flexibility providers. The key design choice: the AI drafts, a human decides. It's an analyst accelerator, not an autopilot. It cuts the time to produce a daily market note from roughly two hours to twenty minutes of review. And because every output carries a confidence level, data limitations section, and clear provenance, it's trustworthy enough to hand to a CEO or post externally. This is the kind of tool I'd want to use every morning — and the kind of tool I'd build for the team at enspired to make our market intelligence faster, more consistent, and more commercially actionable."*
+> *"I built an AI-assisted market intelligence workflow for short-term European power markets. It monitors Germany, Austria, Belgium, Spain, and the UK, ingests day-ahead prices and market news, detects negative prices, spikes, volatility shifts, renewable surges, demand drops, and cross-market spread anomalies, then turns those signals into concise market notes. The important design choice is that the AI does not publish conclusions. It drafts. A human analyst reviews, edits, approves, or rejects the output in a Streamlit dashboard. For a company like enspired, the value is speed and commercial relevance: leadership gets a concise view of what changed, commercial teams get why it matters, and optimization teams see where BESS and flexibility opportunities may be emerging."*
 
 ---
 

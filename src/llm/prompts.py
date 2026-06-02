@@ -223,8 +223,8 @@ BESS / FLEXIBILITY RELEVANCE
 - BE: ...
 
 CONFIDENCE LEVEL: ...
-Data sources: ENTSO-E Transparency Platform, EPEX Spot, Nord Pool
-Price data validated where possible.
+Data sources: configured ENTSO-E/RSS inputs or synthetic fallback data in offline demo mode.
+Source coverage and validation status should be checked before publication.
 
 DATA LIMITATIONS
 - ...

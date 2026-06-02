@@ -18,6 +18,25 @@ import streamlit as st
 from src.storage import database as db
 
 
+REVIEW_CHECKLIST = {
+    "Data accuracy": [
+        "Key prices match the source data or generated dataset",
+        "Timestamps and market labels are clear",
+        "Data limitations are explicit",
+    ],
+    "Analysis quality": [
+        "Signal severity is reasonable",
+        "Commercial implications are proportional to the evidence",
+        "No investment recommendations are included",
+    ],
+    "Audience readiness": [
+        "The note is concise enough for the target audience",
+        "External-facing text avoids internal or proprietary context",
+        "Recommended follow-up is actionable",
+    ],
+}
+
+
 st.set_page_config(
     page_title="enspired Market Intel — Review",
     page_icon="⚡",
@@ -112,7 +131,20 @@ with col2:
         ["approve", "approve_with_edits", "reject"],
         key=f"action_{selected.id}",
     )
-    if st.button("Submit decision", type="primary", use_container_width=True):
+
+    checklist_values = []
+    with st.expander("Reviewer checklist", expanded=action != "reject"):
+        for section, items in REVIEW_CHECKLIST.items():
+            st.markdown(f"**{section}**")
+            for item in items:
+                checklist_values.append(st.checkbox(item, key=f"check_{selected.id}_{item}"))
+
+    checklist_complete = all(checklist_values)
+    if action != "reject" and not checklist_complete:
+        st.caption("Complete the checklist before approving this note.")
+
+    can_submit = action == "reject" or checklist_complete
+    if st.button("Submit decision", type="primary", use_container_width=True, disabled=not can_submit):
         try:
             with db.get_session() as session:
                 if action == "approve":
