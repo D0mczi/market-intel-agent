@@ -46,6 +46,8 @@ def test_render_template_produces_note():
     assert "DE" in text
     assert "NEGATIVE PRICE EVENTS" in text
     assert "BESS / FLEXIBILITY RELEVANCE" in text
+    assert "validated against 2 independent sources" not in text
+    assert "synthetic fallback data" in text
 
 
 def test_generate_daily_note_returns_model():
